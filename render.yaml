@@ -1,0 +1,16 @@
+services:
+  - type: worker
+    name: osint-bot
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: BOT_TOKEN
+        sync: false
+      - key: MONGO_URI
+        sync: false
+      - key: ADMIN_IDS
+        sync: false
+      - key: ICMR_BASE_URL
+        value: https://icmr-hitek.onrender.com
+      - key: DEFAULT_CREDITS
+        value: "-1"
