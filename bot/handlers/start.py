@@ -4,6 +4,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
 from bot.callbacks.factory import MenuCB
+from bot.config import get_settings
 from bot.keyboards.inline import back_to_menu, main_menu
 
 router = Router(name="start")
@@ -33,7 +34,7 @@ HELP = (
 @router.message(CommandStart())
 async def cmd_start(message: Message, db_user: dict, repo, state: FSMContext) -> None:
     await state.clear()
-    is_admin = bool(db_user.get("is_admin")) or False
+    is_admin = get_settings().is_admin(message.from_user.id)
     await message.answer(WELCOME, reply_markup=main_menu(is_admin=is_admin))
 
 
@@ -41,11 +42,15 @@ async def cmd_start(message: Message, db_user: dict, repo, state: FSMContext) ->
 async def cb_home(callback: CallbackQuery, db_user: dict, state: FSMContext) -> None:
     await callback.answer()
     await state.clear()
-    is_admin = bool(db_user.get("is_admin")) or False
+    is_admin = get_settings().is_admin(callback.from_user.id)
     try:
-        await callback.message.edit_text(WELCOME, reply_markup=main_menu(is_admin=is_admin))
+        await callback.message.edit_text(
+            WELCOME, reply_markup=main_menu(is_admin=is_admin)
+        )
     except Exception:
-        await callback.message.answer(WELCOME, reply_markup=main_menu(is_admin=is_admin))
+        await callback.message.answer(
+            WELCOME, reply_markup=main_menu(is_admin=is_admin)
+        )
 
 
 @router.callback_query(MenuCB.filter(F.action == "help"))
