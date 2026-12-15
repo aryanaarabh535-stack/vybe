@@ -3,6 +3,7 @@ from aiogram.types import CallbackQuery
 
 from bot.callbacks.factory import MenuCB
 from bot.keyboards.inline import back_to_menu
+from bot.utils.formatting import esc
 
 router = Router(name="profile")
 
@@ -16,7 +17,7 @@ async def cb_profile(callback: CallbackQuery, db_user: dict, repo) -> None:
     text = (
         "👤 <b>Your Profile</b>\n\n"
         f"🆔 <b>ID:</b> <code>{callback.from_user.id}</code>\n"
-        f"📛 <b>Name:</b> {callback.from_user.full_name}\n"
+        f"📛 <b>Name:</b> {esc(callback.from_user.full_name)}\n"
         f"💳 <b>Credits:</b> {credit_line}\n"
         f"📊 <b>Total lookups (bot-wide):</b> {stats['lookups']}\n"
     )
