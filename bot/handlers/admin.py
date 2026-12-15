@@ -4,7 +4,8 @@ from aiogram.types import CallbackQuery, Message
 
 from bot.callbacks.factory import AdminCB, MenuCB
 from bot.filters.admin import IsAdmin
-from bot.keyboards.inline import admin_menu, back_to_menu
+from bot.keyboards.inline import admin_menu
+from bot.utils.formatting import esc
 
 router = Router(name="admin")
 router.message.filter(IsAdmin())
@@ -21,6 +22,22 @@ async def cmd_admin(message: Message) -> None:
         "<code>/broadcast &lt;text&gt;</code>"
     )
     await message.answer(text, reply_markup=admin_menu())
+
+
+@router.callback_query(MenuCB.filter(F.action == "admin"))
+async def cb_admin_panel(callback: CallbackQuery) -> None:
+    await callback.answer()
+    text = (
+        "🛡️ <b>Admin Panel</b>\n\n"
+        "Use the buttons below.\n"
+        "<i>Commands:</i>\n"
+        "<code>/grant &lt;user_id&gt; &lt;credits|-1&gt;</code>\n"
+        "<code>/broadcast &lt;text&gt;</code>"
+    )
+    try:
+        await callback.message.edit_text(text, reply_markup=admin_menu())
+    except Exception:
+        await callback.message.answer(text, reply_markup=admin_menu())
 
 
 @router.callback_query(AdminCB.filter(F.action == "stats"))
@@ -58,7 +75,9 @@ async def cb_users(callback: CallbackQuery, repo) -> None:
 async def cmd_grant(message: Message, repo) -> None:
     parts = (message.text or "").split()
     if len(parts) != 3:
-        await message.answer("Usage: <code>/grant &lt;user_id&gt; &lt;credits|-1&gt;</code>")
+        await message.answer(
+            "Usage: <code>/grant &lt;user_id&gt; &lt;credits|-1&gt;</code>"
+        )
         return
     try:
         target = int(parts[1])
@@ -70,7 +89,9 @@ async def cmd_grant(message: Message, repo) -> None:
     if updated is None:
         await message.answer("❌ User not found.")
         return
-    await message.answer(f"✅ Set credits for <code>{target}</code> to <b>{credits}</b>.")
+    await message.answer(
+        f"✅ Set credits for <code>{target}</code> to <b>{credits}</b>."
+    )
 
 
 @router.message(Command("broadcast"))
@@ -80,10 +101,13 @@ async def cmd_broadcast(message: Message, repo) -> None:
         await message.answer("Usage: <code>/broadcast &lt;text&gt;</code>")
         return
     ids = await repo.all_user_ids()
+    safe = esc(text)
     sent = 0
     for uid in ids:
         try:
-            await message.bot.send_message(uid, f"📢 <b>Broadcast</b>\n\n{text}")
+            await message.bot.send_message(
+                uid, f"📢 <b>Broadcast</b>\n\n{safe}"
+            )
             sent += 1
         except Exception:
             continue
