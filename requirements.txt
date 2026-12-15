@@ -2,6 +2,6 @@ aiogram==3.31.0
 motor==3.7.1
 pydantic-settings==2.10.1
 httpx==0.28.1
-truecallerpy==1.1.0
+truecallerpy==1.0.3
 pytest==8.4.2
 pytest-asyncio==1.2.0
