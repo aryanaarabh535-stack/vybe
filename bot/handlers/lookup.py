@@ -7,7 +7,7 @@ from bot.callbacks.factory import LookupCB
 from bot.config import Settings
 from bot.keyboards.inline import back_to_menu, lookup_actions
 from bot.services.aggregator import lookup_number
-from bot.utils.formatting import format_records
+from bot.utils.formatting import esc, format_records
 from bot.utils.validators import is_valid_indian_number, normalize_indian_number
 
 router = Router(name="lookup")
@@ -45,7 +45,8 @@ async def process_number(
 
     if not is_valid_indian_number(raw):
         await message.answer(
-            "❌ <b>Invalid number.</b>\nSend exactly 10 digits starting with 6–9.",
+            "❌ <b>Invalid number.</b>\n"
+            "Send exactly 10 digits starting with 6–9.",
             reply_markup=back_to_menu(),
         )
         return
@@ -53,32 +54,35 @@ async def process_number(
     normalized = normalize_indian_number(raw)
     await state.clear()
 
-    # Credits check
     credits = int(db_user.get("credits", settings.default_credits))
     is_unlimited = credits == -1
     if not is_unlimited and credits < settings.lookup_cost:
         await message.answer(
-            "🚫 <b>No credits left.</b>\nContact an admin to top up.",
+            "🚫 <b>No credits left.</b>\n"
+            "Contact an admin to top up.",
             reply_markup=back_to_menu(),
         )
         return
 
     status = await message.answer(
-        f"🔎 <b>Querying</b> <code>{normalized}</code> ...\n<i>This may take a few seconds.</i>"
+        f"🔎 <b>Querying</b> <code>{esc(normalized)}</code> ...\n"
+        "<i>This may take a few seconds.</i>"
     )
 
     try:
         records = await lookup_number(normalized, settings)
     except Exception:
         await status.edit_text(
-            "⚠️ <b>Upstream error.</b>\nThe OSINT source did not respond. Try again shortly.",
+            "⚠️ <b>Upstream error.</b>\n"
+            "The OSINT source did not respond. Try again shortly.",
             reply_markup=lookup_actions(),
         )
         return
 
     if not records:
         await status.edit_text(
-            format_records([], normalized), reply_markup=lookup_actions()
+            format_records([], normalized),
+            reply_markup=lookup_actions(),
         )
         return
 
@@ -86,7 +90,8 @@ async def process_number(
         ok = await repo.deduct_credit(message.from_user.id, settings.lookup_cost)
         if not ok:
             await status.edit_text(
-                "🚫 <b>No credits left.</b>", reply_markup=back_to_menu()
+                "🚫 <b>No credits left.</b>",
+                reply_markup=back_to_menu(),
             )
             return
 
